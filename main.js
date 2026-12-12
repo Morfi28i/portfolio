@@ -1,3 +1,7 @@
+/* fonts arrive after first paint (non-blocking CSS): wait for the sheet, then for the faces */
+const fontsReady = new Promise((r) => { const l = document.getElementById('gfonts'); if (!l || l.media === 'all') r(); else { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); } })
+  .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) // let the faces start loading
+  .then(() => document.fonts ? document.fonts.ready : null);
 (() => {
   const root = document.documentElement;
   root.classList.add('js');
@@ -242,7 +246,7 @@
   const refreshRuler = () => { stampTracks(); buildRuler(); moveRuler(); };
   addEventListener('resize', refreshRuler);
   addEventListener('load', refreshRuler);
-  document.fonts?.ready.then(refreshRuler);
+  fontsReady.then(refreshRuler);
   document.addEventListener('langchange', refreshRuler);
   document.addEventListener('pagesize', refreshRuler);
   refreshRuler();
@@ -456,7 +460,7 @@
   });
   // redraw sprites when the theme changes (shadow/border colours) or fonts arrive
   new MutationObserver(buildSprites).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  document.fonts?.ready.then(buildSprites);
+  fontsReady.then(buildSprites);
 
   let fieldVisible = true, fieldRaf = 0;
   new IntersectionObserver(([e]) => {
@@ -547,7 +551,10 @@
   const closePlayer = () => player.close();
 
   document.querySelectorAll('.clip-card').forEach((card) => {
-    card.setAttribute('aria-label', `${t('work.play')}: ${card.querySelector('.clip-title').textContent}`);
+    // accessible name = the visible text, led by a hidden "Play:" (no aria-label that disagrees with what is shown)
+    if (!card.querySelector('.sr-play')) card.querySelector('.clip-info').insertAdjacentHTML('afterbegin', '<span class="sr-only sr-play"></span>');
+    const playName = () => { card.querySelector('.sr-play').textContent = `${t('work.play')}: `; };
+    playName(); document.addEventListener('langchange', playName);
     card.addEventListener('click', () => {
       const ratio = card.dataset.ratio;
       player.dataset.ratio = ratio;
@@ -563,19 +570,31 @@
 
   /* ---------- Contact form → WhatsApp ---------- */
   const form = document.getElementById('contactForm');
+  const note = form.querySelector('.form-note');
+  let sending = false;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (sending) return; // a double click must not open WhatsApp twice
     let ok = true;
-    const flag = (el, bad, focusEl = el) => {
+    const missing = [];
+    const flag = (el, bad, focusEl = el, label = '') => {
       el.classList.toggle('invalid', bad);
+      if (el.matches('input, textarea')) { el.setAttribute('aria-invalid', bad ? 'true' : 'false'); el.toggleAttribute('aria-describedby', bad); if (bad) el.setAttribute('aria-describedby', 'formNote'); }
+      else {
+        if (bad) el.setAttribute('aria-describedby', 'formNote'); else el.removeAttribute('aria-describedby');
+        el.querySelectorAll('input').forEach((i) => { if (bad) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); });
+      }
+      if (bad) missing.push(label);
       if (bad && ok) { focusEl.focus(); ok = false; }
     };
     const nameEl = form.elements.name, msgEl = form.elements.message;
     const picked = [...form.querySelectorAll('input[name="service"]:checked')];
-    flag(nameEl, !nameEl.value.trim());
-    flag(document.getElementById('serviceField'), !picked.length, form.querySelector('input[name="service"]'));
-    flag(msgEl, !msgEl.value.trim());
-    if (!ok) return;
+    flag(nameEl, !nameEl.value.trim(), nameEl, t('form.name'));
+    flag(document.getElementById('serviceField'), !picked.length, form.querySelector('input[name="service"]'), t('form.service'));
+    flag(msgEl, !msgEl.value.trim(), msgEl, t('form.message'));
+    if (!ok) { note.textContent = `${t('form.missing')} ${missing.join(root.lang === 'ar' ? '، ' : ', ')}`; note.classList.add('error'); return; }
+    note.classList.remove('error');
+    sending = true; setTimeout(() => { sending = false; }, 2000);
     // Build a tidy brief: one line per choice, only for what was picked
     const vals = (name) => [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.nextElementSibling.textContent);
     const rows = [
@@ -600,7 +619,6 @@
     // a quick "render" bar, like exporting from an editor
     form.classList.remove('rendering'); void form.offsetWidth; form.classList.add('rendering');
     setTimeout(() => form.classList.remove('rendering'), 1600);
-    const note = form.querySelector('.form-note');
     note.textContent = t('form.opening');
     note.classList.add('sending');
     setTimeout(() => { note.textContent = t('form.note'); note.classList.remove('sending'); }, 4000);
@@ -610,7 +628,8 @@
   });
   form.addEventListener('input', (e) => {
     e.target.classList.remove('invalid');
-    if (e.target.name === 'service') document.getElementById('serviceField').classList.remove('invalid');
+    if (e.target.matches('input, textarea')) { e.target.removeAttribute('aria-invalid'); e.target.removeAttribute('aria-describedby'); }
+    if (e.target.name === 'service') { const sf = document.getElementById('serviceField'); sf.classList.remove('invalid'); sf.removeAttribute('aria-describedby'); sf.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid')); }
   });
 
   /* ---------- Section title "train" ---------- */
@@ -887,7 +906,7 @@
     document.addEventListener('langchange', () => { build(); request(); });
     document.addEventListener('pagesize', () => { layout(); request(); });
     // Fonts change letter widths, so re-measure once they're in
-    document.fonts?.ready.then(() => { layout(); request(); });
+    fontsReady.then(() => { layout(); request(); });
     build();
     request();
   })();

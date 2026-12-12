@@ -1200,3 +1200,19 @@ main { counter-reset: sec; }
 .off-all .reel, .off-reel .reel { -webkit-mask: none !important; mask: none !important; }
 .off-all .reel-track, .off-reel .reel-track, .off-all .reel::before, .off-reel .reel::before, .off-all .reel::after, .off-reel .reel::after { animation: none !important; }
 .off-all .clip-card .clip-media, .off-cards .clip-card .clip-media { transform: none !important; transition: none !important; }
+
+/* ---------- QA fixes (2026-12-12) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.form-note.error { color: #ff6b6b; }
+:root[data-theme="light"] .form-note.error { color: #b3261e; }
+/* F-05: amber labels on light paper need a darker amber for 4.5:1 */
+:root[data-theme="light"] .clip-cat { color: color-mix(in srgb, var(--accent) 62%, #000); }
+/* F-09: language buttons are at least 44px wide and tall */
+.hud[data-lang] { min-width: 44px; min-height: 44px; justify-content: center; padding-inline: 4px; }
+/* the invisible checkbox covers its whole chip (touch area = the chip) */
+.chip-opt input { inset: 0; width: 100%; height: 100%; margin: 0; }
+:root[data-theme="light"] .clip-desc { color: color-mix(in srgb, var(--muted) 70%, var(--text)); }
+@media (max-width: 380px) { .hud[data-lang] { min-width: 30px; padding-inline: 2px; } }
+:root[data-theme="light"] .bx-cat { color: color-mix(in srgb, var(--tint-ink) 60%, #000); }
+/* "back to top" is a standalone link: give it a 24px+ touch height */
+.footer-bar a[href="#top"] { display: inline-block; padding-block: 5px; }
