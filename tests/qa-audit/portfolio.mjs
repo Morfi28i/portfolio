@@ -119,6 +119,13 @@ for (const l of ['en', 'ar', 'es']) {
   }
   S.rec('8-responsive', `no horizontal scroll: 2 languages × ${VIEWPORTS.length} viewports`, bad.length ? 'fail' : 'ok', bad.slice(0, 8));
   S.rec('8-responsive', 'no tap target under 24×24 px on a 375 px phone', (tiny.en.length + tiny.ar.length) ? 'warn' : 'ok', tiny);
+  { // a real phone (touch pointer): 44px best practice; inline links inside a sentence are exempt
+    const ph = await S.page({ viewport: { width: 375, height: 812 }, init: setLang, arg: 'en', ctx: { isMobile: true, hasTouch: true } }); await go(ph);
+    const l44 = (await smallTargets(ph, 44));
+    const inl = await ph.evaluate(() => [...document.querySelectorAll('.dev-credit a')].length);
+    S.rec('8-responsive', 'tap targets at least 44×44 px on a touch phone (best practice)', l44.length > inl ? 'warn' : 'ok', { under44: l44, inlineCreditLinks: inl });
+    await ph.context().close();
+  }
   const z = await S.page({ viewport: { width: 640, height: 400 }, init: setLang, arg: 'ar' }); await go(z); const zo = await overflow(z);
   S.rec('8-responsive', '200% zoom (640 css px) has no horizontal scroll', zo.over > 1 ? 'fail' : 'ok', zo); await z.context().close();
   S.rec('8-responsive', 'Firefox + WebKit (Safari)', 'unverified', 'only Chromium installed — needs `npx playwright install firefox webkit`');
