@@ -1020,6 +1020,7 @@ main { counter-reset: sec; }
 .bx[data-tint="green"] { --tint: #6fbf8f; }
 .bx[data-tint="cyan"] { --tint: var(--teal); }
 .bx[data-tint="gold"] { --tint: #e0b12f; }
+.bx[data-tint="violet"] { --tint: #a98bf5; }
 .js .bx.reveal.in { transition: opacity .9s var(--ease), transform .5s var(--ease), border-color .3s; }
 .bx:hover, .js .bx.reveal.in:hover { border-color: color-mix(in srgb, var(--tint) 55%, var(--line)); transform: translateY(-4px); }
 .bx:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
